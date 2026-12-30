@@ -1,0 +1,25 @@
+name: mirror-sync
+on:
+  schedule:
+    - cron: '23 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mirror upstream quiz
+        run: |
+          git clone --depth 1 https://github.com/kaipobi666-dot/kaipobi666-dot.github.io.git /tmp/up
+          mkdir -p quiz aiatc-notes
+          rsync -a --delete /tmp/up/quiz/ quiz/
+          rsync -a --delete /tmp/up/aiatc-notes/ aiatc-notes/
+          cp /tmp/up/ads.txt ads.txt || true
+          printf '<!doctype html><meta charset="utf-8"><title>題庫備用站</title><meta http-equiv="refresh" content="0;url=quiz/"><a href="quiz/">題庫總覽（備用站）</a>' > index.html
+          git config user.name "mirror-bot"
+          git config user.email "mirror-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "mirror sync $(date -u +%F)"
+          git push
